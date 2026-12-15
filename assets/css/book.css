@@ -300,11 +300,12 @@ button { background: none; border: 0; cursor: pointer; }
 .ltx_tag_section, .ltx_tag_subsection, .ltx_tag_subsubsection { margin-right: .2em; font-weight: 400; }
 
 .ltx_p {
-  margin: 0;
+  margin: 0 0 .8em;
   text-align: justify;
-  text-indent: 1.6em;
+  text-indent: 0;
   text-wrap: pretty;
 }
+li .ltx_p, td .ltx_p, th .ltx_p, figcaption .ltx_p { margin-bottom: 0; }
 [lang="en"] { hyphens: auto; hyphenate-limit-chars: 9 4 4; }
 :is(h2, h3, h4, h5, figure) + .ltx_para > .ltx_p:first-child,
 :is(blockquote, ul, ol, table, .ltx_align_center) + .ltx_p,
