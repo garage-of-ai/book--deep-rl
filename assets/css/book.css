@@ -529,9 +529,6 @@ figcaption { margin-top: 1em; font-size: .84em; line-height: 1.55; color: var(--
 .side .sections a:hover { background: color-mix(in oklab, var(--part-ink) 9%, transparent); color: var(--ink); }
 .side .sections a.here { color: var(--part-ink); font-weight: 600; }
 .side .sections a[aria-current] { background: color-mix(in oklab, var(--part-ink) 17%, transparent); box-shadow: inset 5px 0 var(--part-ink); }
-.side-all { margin-top: auto; position: sticky; bottom: 0; z-index: 2; padding: .85rem 1.25rem; border-top: 1px solid var(--rule); background: var(--paper); color: var(--accent); }
-.side .side-all { color: var(--accent); }
-.side-all:hover { text-decoration: underline; text-underline-offset: .2em; }
 
 
 /* Bảng hiển thị */
@@ -757,3 +754,23 @@ html { scrollbar-color: color-mix(in oklab, var(--ink-soft) 45%, transparent) va
 }
 .chapter section.note .ltx_p { margin: 0; text-align: left; color: inherit; }
 .chapter section.note a.ltx_ref { color: inherit; text-decoration-color: var(--note-line); }
+
+
+/* Trang đầu và Mục lục ở đầu thanh bên, coi như một phần nội dung */
+.side-front { margin: 0; padding: 0; list-style: none; }
+.side-front .front-link {
+  display: flex; align-items: center;
+  min-height: 3.2rem; padding: .6rem 1.25rem;
+  background: #3a3d42; color: #fff;
+  font-size: 1.0625rem; font-weight: 600;
+  border-bottom: 1px solid rgb(255 255 255 / .12);
+}
+.side-front li + li .front-link { background: #4a4e55; }
+.side-front .front-link:hover { text-decoration: underline; text-underline-offset: .25em; }
+
+/* Cuộn tới mép thì dừng: không nảy, không kéo vượt, không truyền cuộn ra ngoài */
+html, body { overscroll-behavior: none; }
+.side, .display, .sections, pre, .table-scroll, .ltx_equation, .ltx_math_display, math[display="block"] { overscroll-behavior: contain; }
+@supports (overscroll-behavior: none) {
+  .side, .display { overscroll-behavior: none; }
+}
