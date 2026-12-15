@@ -705,3 +705,55 @@ html { scrollbar-color: color-mix(in oklab, var(--ink-soft) 45%, transparent) va
 
 /* Chữ thường lồng trong chữ đậm, ví dụ nhãn "Example" in đậm còn phần sau in thường. */
 .ltx_font_medium { font-weight: 400; }
+
+/* Giấy nhớ cho các mục danh sách đầu chương */
+.chapter section.note {
+  --note: #fbf0b8; --note-ink: #3d3720; --note-line: #c9b25a; --note-cell: #fffbe6;
+  position: relative;
+  margin: 1.6em 0;
+  padding: 1.1em 1.4em 1.3em;
+  background: var(--note);
+  color: var(--note-ink);
+  border-radius: 0;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 6px 14px -8px rgb(0 0 0 / .25);
+}
+.chapter section.note + section.note { margin-top: 1em; }
+:root[data-theme="dark"] .chapter section.note { --note: #3b3624; --note-ink: #ebe3c4; --note-line: #8f7f43; --note-cell: #2f2b1e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chapter section.note { --note: #3b3624; --note-ink: #ebe3c4; --note-line: #8f7f43; --note-cell: #2f2b1e; } }
+.chapter section.note h3 {
+  margin: 0 0 .5em;
+  font-size: 1.1em;
+  line-height: 1.45;
+  color: inherit;
+}
+.chapter section.note .ltx_para { margin: 0; }
+.chapter section.note ul.ltx_itemize {
+  position: relative;
+  margin: 0 0 0 .55em;
+  padding: 0 0 0 1.5em;
+  list-style: none;
+}
+/* đường thả xuống từ tiêu đề */
+.chapter section.note ul.ltx_itemize::before {
+  content: "";
+  position: absolute;
+  left: 0; top: -.5em; bottom: 1.15em;
+  border-left: 2px solid var(--note-line);
+}
+.chapter section.note li {
+  position: relative;
+  margin: .5em 0 0;
+  padding: .4em .8em;
+  background: var(--note-cell);
+  border: 1px solid var(--note-line);
+  border-radius: 4px;
+}
+.chapter section.note li::before {
+  content: "";
+  position: absolute;
+  left: calc(-1.5em - 1px); top: 50%;
+  width: 1.5em;
+  border-top: 2px solid var(--note-line);
+}
+.chapter section.note .ltx_p { margin: 0; text-align: left; color: inherit; }
+.chapter section.note a.ltx_ref { color: inherit; text-decoration-color: var(--note-line); }

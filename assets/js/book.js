@@ -393,3 +393,16 @@ function fitDiagram(svg) {
     if (left !== right && Math.abs(a.cy - b.cy) <= 2 && a.x < b.x && over > 1) move(right, over + 2, 0);
   }));
 }
+
+/* Đánh dấu các mục danh sách "cốt lõi" đầu chương để trình bày dạng giấy nhớ (không đổi nội dung) */
+(function () {
+  document.querySelectorAll("section.chapter").forEach(function (ch) {
+    for (var e = ch.firstElementChild; e; e = e.nextElementSibling) {
+      if (e.tagName !== "SECTION") continue;
+      if (!/^Sx/.test(e.id)) break;
+      var kids = Array.prototype.filter.call(e.children, function (c) { return c.tagName !== "H3"; });
+      if (kids.length === 1 && kids[0].querySelector(":scope > ul.ltx_itemize") && kids[0].children.length === 1) e.classList.add("note");
+      else break;
+    }
+  });
+})();
