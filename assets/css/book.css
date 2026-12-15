@@ -181,8 +181,10 @@
   --ink-soft: #62645d;
   --rule: #d5d6d0;
   --accent: #24508a;
-  --cover: #1d3f70;
-  --cover-ink: #f3f5f8;
+  --cover: #e9e9e6;
+  --cover-ink: #26282b;
+  --cover-soft: #5c5f63;
+  --cover-img: .95;
   --raised: #ffffff;
   --text-size: 18px;
   --bar: 3.25rem;
@@ -215,8 +217,10 @@
   --ink-soft: #9b9c99;
   --rule: #41444a;
   --accent: #a3bfe4;
-  --cover: #1a2c48;
-  --cover-ink: #d9dfe8;
+  --cover: #222427;
+  --cover-ink: #e6e5e1;
+  --cover-soft: #a5a6a3;
+  --cover-img: .55;
   --raised: #2a2d31;
 }
 @media (prefers-color-scheme: dark) {
@@ -227,8 +231,10 @@
     --ink-soft: #9b9c99;
     --rule: #41444a;
     --accent: #a3bfe4;
-    --cover: #1a2c48;
-    --cover-ink: #d9dfe8;
+    --cover: #222427;
+    --cover-ink: #e6e5e1;
+    --cover-soft: #a5a6a3;
+    --cover-img: .55;
     --raised: #2a2d31;
   }
 }
@@ -260,6 +266,26 @@ button { background: none; border: 0; cursor: pointer; }
   padding: clamp(6rem, 17vh, 10rem) clamp(1.5rem, 9vw, 9rem) clamp(2.5rem, 8vh, 5rem);
   background: var(--cover);
   color: var(--cover-ink);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 66%;
+  z-index: -1;
+  background: url("../images/cover-go.jpg") 30% center / cover no-repeat;
+  opacity: var(--cover-img);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.25) 25%, rgba(0,0,0,.75) 50%, #000 70%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.25) 25%, rgba(0,0,0,.75) 50%, #000 70%);
+}
+:root[data-theme="dark"] .cover::before { filter: grayscale(.25) brightness(.8) contrast(1.05); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cover::before { filter: grayscale(.25) brightness(.8) contrast(1.05); } }
+@media (max-width: 760px) {
+  .cover::before { width: 100%; opacity: calc(var(--cover-img) * .45);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 20%, #000 75%); mask-image: linear-gradient(to bottom, transparent 20%, #000 75%); }
 }
 .cover h1 {
   margin: 0;
@@ -271,7 +297,9 @@ button { background: none; border: 0; cursor: pointer; }
   letter-spacing: -.022em;
 }
 .cover p { margin: 0; font-family: var(--serif); }
-.cover .kind { margin: 0 0 .9rem .3rem; font-size: 1.25rem; line-height: 1.4; }
+.cover > div, .cover .authors { max-width: 52%; }
+@media (max-width: 760px) { .cover > div, .cover .authors { max-width: none; } }
+.cover .kind { color: var(--cover-soft); margin: 0 0 .9rem .3rem; font-size: 1.25rem; line-height: 1.4; }
 .cover .authors { font-size: 1.25rem; line-height: 1.6; }
 
 /* Trang chữ */
