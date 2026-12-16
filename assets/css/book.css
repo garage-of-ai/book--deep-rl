@@ -774,3 +774,24 @@ html, body { overscroll-behavior: none; }
 @supports (overscroll-behavior: none) {
   .side, .display { overscroll-behavior: none; }
 }
+
+/* Nhóm công thức có chú thích bằng chữ: một lưới chung để các cột thẳng hàng, chú thích tách khỏi công thức */
+table.ltx_equationgroup:has(.ltx_markedasmath) { width: fit-content; max-width: 100%; margin-inline: auto; }
+.ltx_equationgroup:has(.ltx_markedasmath) > tbody { display: table-row-group; width: auto; }
+.ltx_equationgroup:has(.ltx_markedasmath) .ltx_eqn_cell { padding: .35em 0; vertical-align: middle; }
+.ltx_equationgroup:has(.ltx_markedasmath) .ltx_eqn_center_padleft, .ltx_equationgroup:has(.ltx_markedasmath) .ltx_eqn_center_padright { width: 0; }
+.ltx_equationgroup .ltx_eqn_cell:has(> .ltx_markedasmath) { padding-left: 2em; text-align: left; white-space: normal; min-width: 8em; font-size: .85em; color: var(--ink-soft); }
+
+/* Thuật ngữ có giải thích của người dịch */
+.gloss { --gloss: #2f6fd0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--gloss); text-decoration-thickness: 1.5px; text-underline-offset: .22em; border-radius: 2px; }
+:root[data-theme="dark"] .gloss { --gloss: #7fb0ff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gloss { --gloss: #7fb0ff; } }
+.gloss:hover, .gloss:focus-visible { background: color-mix(in oklab, var(--gloss) 12%, transparent); }
+.peek .gloss-label { margin: 0 0 .5em; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.peek p { margin: 0 0 .6em; }
+.peek p:last-child { margin-bottom: 0; }
+/* hiện thử khi rê chuột: nhạt hơn; ghim khi bấm: rõ, viền xanh */
+.peek.gloss-peek { opacity: .93; box-shadow: 0 4px 14px rgb(0 0 0 / .08); }
+.peek.gloss-peek.pinned { opacity: 1; border-color: #2f6fd0; border-top-width: 3px; box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
+:root[data-theme="dark"] .peek.gloss-peek.pinned { border-color: #7fb0ff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .peek.gloss-peek.pinned { border-color: #7fb0ff; } }

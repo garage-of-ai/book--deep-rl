@@ -119,7 +119,7 @@
     var t = e.target;
     if (!display.contains(t) && !bar.contains(t)) toggle(display, displayButton, false);
     if (!roomForToc.matches && !toc.contains(t) && !bar.contains(t)) toggle(toc, tocButton, false);
-    if (!peek.hidden && !peek.contains(t) && !t.closest("a.cite, a.note")) closePeek();
+    if (!peek.hidden && !peek.contains(t) && !t.closest("a.cite, a.note, .gloss")) closePeek();
   });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" || zoom.open) return;
@@ -171,7 +171,7 @@
 
   /* Trích dẫn và chú thích mở ngay cạnh chữ, không rời chỗ đang đọc */
   var peekSource = null;
-  function closePeek() { peek.hidden = true; peekSource = null; }
+  function closePeek() { peek.hidden = true; peekSource = null; glossPinned = false; peek.classList.remove("gloss-peek", "pinned"); }
   function openPeek(link, source) {
     peek.textContent = "";
     source.childNodes.forEach(function (n) { peek.appendChild(n.cloneNode(true)); });
@@ -188,6 +188,83 @@
     peekSource = link;
     peek.focus({ preventScroll: true });
   }
+  /* Giải thích của người dịch: bấm vào thuật ngữ gạch chân để mở, không đánh số, không vào danh sách chú thích.
+     Muốn thêm thuật ngữ: thêm một mục vào GLOSS (khóa là cách viết trong sách, không phân biệt hoa thường). */
+  var GLOSS = {
+    "deadly triad": "<p><strong>Deadly triad</strong> (tạm hiểu: “bộ ba nguy hiểm”) là tên Sutton và Barto đặt cho sự kết hợp của ba yếu tố: <em>xấp xỉ hàm</em> (dùng mạng nơ-ron thay cho bảng), <em>bootstrapping</em> (cập nhật một ước lượng dựa trên các ước lượng khác) và <em>học off-policy</em> (học từ dữ liệu do một chính sách khác tạo ra).</p><p>Từng yếu tố riêng lẻ thì không sao, nhưng khi có mặt cả ba, giá trị ước lượng có thể dao động hoặc tăng mãi thay vì hội tụ.</p>"
+  };
+  var glossKeys = Object.keys(GLOSS);
+  if (glossKeys.length) {
+    var glossRx = new RegExp("(" + glossKeys.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")", "gi");
+    var walker = document.createTreeWalker(document.getElementById("book"), NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        if (!n.parentElement.closest(".chapter") || n.parentElement.closest("h1,h2,h3,h4,h5,h6,math,pre,code,svg,a,details.references,.gloss")) return NodeFilter.FILTER_REJECT;
+        glossRx.lastIndex = 0;
+        return glossRx.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    var found = [];
+    while (walker.nextNode()) found.push(walker.currentNode);
+    found.forEach(function (n) {
+      var frag = document.createDocumentFragment();
+      n.nodeValue.split(glossRx).forEach(function (part, i) {
+        if (i % 2 === 0) { if (part) frag.appendChild(document.createTextNode(part)); return; }
+        var g = document.createElement("span");
+        g.className = "gloss";
+        g.dataset.gloss = part.toLowerCase();
+        g.setAttribute("role", "button");
+        g.setAttribute("tabindex", "0");
+        g.textContent = part;
+        frag.appendChild(g);
+      });
+      n.parentNode.replaceChild(frag, n);
+    });
+  }
+  /* Rê chuột: hiện thử (nhạt); bấm: ghim lại (rõ), bấm lần nữa thì đóng. */
+  var glossPinned = false, glossTimer = null;
+  function showGloss(g, pin) {
+    clearTimeout(glossTimer);
+    if (peekSource !== g) {
+      var box = document.createElement("div");
+      box.innerHTML = '<p class="gloss-label">Ghi chú của người dịch</p>' + GLOSS[g.dataset.gloss];
+      openPeek(g, box);
+    }
+    glossPinned = pin;
+    peek.classList.add("gloss-peek");
+    peek.classList.toggle("pinned", pin);
+  }
+  function hideGlossSoon() {
+    clearTimeout(glossTimer);
+    glossTimer = setTimeout(function () {
+      if (!glossPinned && peekSource && peekSource.classList && peekSource.classList.contains("gloss")) closePeek();
+    }, 250);
+  }
+  var hoverable = window.matchMedia("(hover: hover)");
+  document.addEventListener("mouseover", function (e) {
+    if (!hoverable.matches) return;
+    var g = e.target.closest(".gloss");
+    if (g && !(glossPinned && peekSource === g)) { if (!glossPinned) showGloss(g, false); }
+    else if (peek.contains(e.target)) clearTimeout(glossTimer);
+  });
+  document.addEventListener("mouseout", function (e) {
+    var from = e.target.closest(".gloss") || (peek.contains(e.target) && peek);
+    if (!from || from.contains(e.relatedTarget)) return;
+    if (e.relatedTarget && (peek.contains(e.relatedTarget) || (peekSource && peekSource.contains && peekSource.contains(e.relatedTarget)))) return;
+    hideGlossSoon();
+  });
+  function clickGloss(g) {
+    if (peekSource === g && glossPinned) { closePeek(); return; }
+    showGloss(g, true);
+  }
+  document.addEventListener("click", function (e) {
+    var g = e.target.closest(".gloss");
+    if (g) { e.preventDefault(); clickGloss(g); }
+  });
+  document.addEventListener("keydown", function (e) {
+    var g = e.target.closest && e.target.closest(".gloss");
+    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); clickGloss(g); }
+  });
+
   function openDetails(el) {
     var d = el && el.closest("details");
     if (d) d.open = true;
@@ -317,81 +394,71 @@ function fitDiagrams() {
 addEventListener("load", () => document.fonts.ready.then(fitDiagrams));
 document.fonts.addEventListener("loadingdone", fitDiagrams);
 
+/* Nhãn ngoài ô bị đè lên nét vẽ: [số hình, đầu nhãn, dời ngang, dời dọc, hệ số cỡ chữ]. */
+var NUDGE = [
+  [18, "Trạng thái", -14, 0, 1],
+  [42, "lập kế hoạch", -30, 0, .9],
+  [42, "học tăng cường", 128, 0, .9],
+  [42, "thực hiện", 4, 0, .9],
+  [43, "lập kế hoạch", -18, 0, .9],
+  [45, "hành động", -10, 0, .68],
+  [45, "lập kế hoạch", -4, 0, .85],
+  [58, "hành động/", -62, 0, .9],
+  [58, "giá trị", 6, 0, .9]
+];
+
 function fitDiagram(svg) {
   const ctm = svg.getScreenCTM();
   if (!ctm) return;
   const inverse = ctm.inverse();
   const rect = el => {
-    const b = el.getBoundingClientRect();
+    let b = el.getBoundingClientRect();
+    // nhãn: đo phần chữ thật, vì chữ có thể dài hơn ô foreignObject
+    if (el.classList.contains("ltx_foreignobject_content")) {
+      const g = document.createRange(); g.selectNodeContents(el); b = g.getBoundingClientRect();
+    }
     const a = new DOMPoint(b.left, b.top).matrixTransform(inverse);
     const c = new DOMPoint(b.right, b.bottom).matrixTransform(inverse);
     return { x: a.x, y: a.y, w: c.x - a.x, h: c.y - a.y, cx: (a.x + c.x) / 2, cy: (a.y + c.y) / 2 };
   };
-  const boxes = [...svg.querySelectorAll("path, rect")].map(rect).filter(b => b.w > 30 && b.h > 14 && b.h < 140);
-  const labels = [...svg.querySelectorAll("foreignObject")].map(fo => {
+  let fig = 0;
+  for (let f = svg.closest("figure"); f && !fig; f = f.parentElement.closest("figure")) {
+    const m = [...f.querySelectorAll("figcaption")].map(c => c.textContent.match(/Hình\s+(\d+)/)).find(Boolean);
+    if (m) fig = +m[1];
+  }
+  const boxes = [...svg.querySelectorAll("path, rect")].map(rect).filter(b => b.w > 30 && b.h > 14 && b.h < 60);
+  const move = (el, dx, dy) => {
+    const c = getComputedStyle(el);
+    el.style.marginLeft = parseFloat(c.marginLeft) + dx + "px";
+    el.style.marginTop = parseFloat(c.marginTop) + dy + "px";
+  };
+  const boxed = [], free = [];
+  svg.querySelectorAll("foreignObject").forEach(fo => {
     const el = fo.querySelector(".ltx_foreignobject_content");
-    if (!el || !el.textContent.trim()) return null;
-    const r = rect(el), width = +fo.getAttribute("width") || r.w, px = r.x + Math.min(width, r.w) / 2;
+    if (!el || !el.textContent.trim()) return;
+    const r = rect(el), px = r.x + Math.min(+fo.getAttribute("width") || r.w, r.w) / 2;
     const box = boxes.filter(b => px > b.x && px < b.x + b.w && r.cy > b.y && r.cy < b.y + b.h)
       .sort((a, b) => a.w * a.h - b.w * b.h)[0];
-    return { el, r, width, box, size: parseFloat(getComputedStyle(el).fontSize), upright: r.h < r.w * 2 };
-  }).filter(Boolean);
-
-  const move = (l, dx, dy) => {
-    const s = getComputedStyle(l.el);
-    l.el.style.marginLeft = parseFloat(s.marginLeft) + dx + "px";
-    l.el.style.marginTop = parseFloat(s.marginTop) + dy + "px";
-  };
-
-  // Đoạn văn dài trong một khung lớn: cho xuống dòng.
-  const prose = labels.filter(l => l.width > 200 && (l.r.w > l.width || (l.box && l.r.x + l.r.w > l.box.x + l.box.w - 8)));
-  prose.forEach(l => Object.assign(l.el.style, { whiteSpace: "normal", width: l.width - 2 * Math.max(0, l.r.x - (l.box ? l.box.x : l.r.x)) + "px", lineHeight: "1.45", marginTop: "0" }));
-
-  const spills = l => l.box && !prose.includes(l) && (l.r.x < l.box.x + 2 || l.r.x + l.r.w > l.box.x + l.box.w - 2);
-  const stacked = (a, b) => a.upright && b.upright && Math.abs(a.r.cy - b.r.cy) > 2 && Math.abs(a.r.cy - b.r.cy) < 11 &&
-    a.r.x < b.r.x + b.r.w && b.r.x < a.r.x + a.r.w;
-  const inline = (a, b) => Math.abs(a.r.cy - b.r.cy) <= 2 && a.r.x < b.r.x && a.r.x + a.r.w > b.r.x + 1;
-  const crowded = prose.length || labels.some(a => spills(a) || labels.some(b => stacked(a, b) || inline(a, b)));
-  if (!crowded) return;
-
-  // Nhãn đứng ngoài nhưng chạy lấn vào ô bên phải: thu nhỏ cho vừa chỗ trống.
-  const room = l => Math.min(...boxes.filter(b => b !== l.box && b.x > l.r.x + l.r.w / 2 && b.x < l.r.x + l.r.w &&
-    l.r.cy > b.y && l.r.cy < b.y + b.h).map(b => b.x - 5 - l.r.x));
-  const bad = new Set(labels.filter(spills).map(l => l.box));
-  labels.forEach(l => {
-    if (prose.includes(l)) return;
-    // Nhãn đứng dọc phải ngắn để không chạm ô phía trên.
-    let size = l.upright ? Math.min(l.size, 10.4) : 8;
-    const natural = l.r.w * size / l.size;
-    if (bad.has(l.box)) size *= Math.min(1, (l.box.w - 6) / natural);
-    if (!l.box && room(l) < natural) size *= room(l) / natural;
-    l.el.style.fontSize = size + "px";
+    const l = { el, r, box, size: parseFloat(getComputedStyle(el).fontSize) };
+    (box ? boxed : free).push(l);
   });
-  labels.forEach(l => {
-    const before = l.r;
-    l.r = rect(l.el);
-    if (prose.includes(l)) return;
-    const dx = bad.has(l.box) ? l.box.cx - l.r.cx : l.upright ? (room(before && { ...l, r: before }) < before.w ? before.x - l.r.x : 0) : before.cx - l.r.cx;
-    if (dx) { move(l, dx, 0); l.r = rect(l.el); }
+  // Chữ trong ô: một cỡ chung cho cả sơ đồ, đủ nhỏ để nhãn dài nhất vừa ô, rồi canh giữa.
+  if (boxed.length) {
+    const k = Math.min(1, ...boxed.map(l => (l.box.w - 10) / l.r.w));
+    boxed.forEach(l => {
+      l.el.style.fontSize = l.size * k + "px";
+      move(l.el, l.box.cx - rect(l.el).cx, 0);
+      move(l.el, 0, l.box.cy - rect(l.el).cy);
+    });
+  }
+  free.forEach(l => {
+    const t = l.el.textContent.trim().replace(/\s+/g, " ");
+    const n = NUDGE.find(n => n[0] === fig && t.startsWith(n[1]));
+    if (!n) return;
+    l.el.style.fontSize = l.size * n[4] + "px";
+    const now = rect(l.el);
+    move(l.el, l.r.cx - now.cx + n[2], n[3]);
   });
-
-  // Giãn các dòng chữ còn chồng lên nhau.
-  const lines = labels.filter(l => l.upright).sort((a, b) => a.r.cy - b.r.cy);
-  lines.forEach((a, i) => lines.slice(i + 1).forEach(b => {
-    const gap = b.r.cy - a.r.cy;
-    if (gap > 2 && gap < 11.5 && a.r.x < b.r.x + b.r.w && b.r.x < a.r.x + a.r.w) {
-      const push = (11.5 - gap) / 2;
-      move(a, 0, -push); move(b, 0, push);
-      a.r.cy -= push; b.r.cy += push;
-    }
-  }));
-
-  // Hai đoạn trên cùng một dòng: đo lại rồi đẩy đoạn sau sang phải.
-  lines.forEach(left => lines.forEach(right => {
-    const a = rect(left.el), b = rect(right.el);
-    const over = a.x + a.w - b.x;
-    if (left !== right && Math.abs(a.cy - b.cy) <= 2 && a.x < b.x && over > 1) move(right, over + 2, 0);
-  }));
 }
 
 /* Đánh dấu các mục danh sách "cốt lõi" đầu chương để trình bày dạng giấy nhớ (không đổi nội dung) */
